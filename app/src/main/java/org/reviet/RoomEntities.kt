@@ -12,6 +12,14 @@ data class Words(
     val word: String,
 )
 
+@Entity(tableName = "simplestWordsForInitial")
+data class SimplestWordsForInitial(
+    @PrimaryKey val id: Int,
+    val initial: String,
+    val initialIPA: String,
+    val simpleWord: String
+)
+
 @Entity
 data class Definitions(
 

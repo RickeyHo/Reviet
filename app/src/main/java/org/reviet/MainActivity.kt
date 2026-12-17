@@ -562,7 +562,7 @@ fun ClickableSentence(sentence: List<Word>, onClickWord: (String) -> Unit, fontS
             } else {
 
 
-                Text(word.originalSpelling, fontSize = fontSize, modifier = Modifier.padding(3.dp))
+                Text(word.originalSpelling, fontSize = fontSize, fontWeight = fontWeight, modifier = Modifier.padding(3.dp))
 
             }
 
@@ -912,7 +912,7 @@ fun WordInfoCard(wordInfoContentState: WordInfoState.Content, onClickWord: (Stri
 
                                                             onClick = {
 
-                                                                onPlayWord(bestSharedInitial)
+                                                                onPlaySentence(bestSharedInitial)
 
                                                             },
                                                             modifier = Modifier.padding(2.5.dp)
@@ -930,9 +930,9 @@ fun WordInfoCard(wordInfoContentState: WordInfoState.Content, onClickWord: (Stri
 
                                                         }
 
-                                                        ClickableWord(
+                                                        ClickableSentence(
 
-                                                            actualWord = bestSharedInitial,
+                                                            sentence = bestSharedInitial,
                                                             onClickWord = onClickWord,
                                                             fontSize = 17.sp
 
@@ -952,7 +952,7 @@ fun WordInfoCard(wordInfoContentState: WordInfoState.Content, onClickWord: (Stri
 
                                                         onClick = {
 
-                                                            onPlayWord(bestRhyme)
+                                                            onPlaySentence(bestRhyme)
 
                                                         },
                                                         modifier = Modifier.padding(2.5.dp)
@@ -971,9 +971,9 @@ fun WordInfoCard(wordInfoContentState: WordInfoState.Content, onClickWord: (Stri
                                                     }
 
 
-                                                    ClickableWord(
+                                                    ClickableSentence(
 
-                                                        actualWord = bestRhyme,
+                                                        sentence = bestRhyme,
                                                         onClickWord = onClickWord,
                                                         fontSize = 17.sp
 

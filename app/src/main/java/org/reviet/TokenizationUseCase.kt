@@ -67,7 +67,7 @@ class TokenizationUseCase(private val levelContentRepository: LevelContentReposi
 
     }
 
-    suspend fun tokenizeWord(word: String): List<Word> {
+    suspend fun tokenizeHeadword(word: String): List<Word> {
 
         return tokenizeViet(word.split(" "), setOf(word)).map { word -> Word(
             isClickable = if (word in vietWords || word.lowercase() in vietWords) true else false,

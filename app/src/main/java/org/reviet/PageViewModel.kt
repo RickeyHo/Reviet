@@ -45,8 +45,8 @@ sealed class PronunciationGuide {
 
     data class Content(
         val standardSpellingSingle: String,
-        val bestSharedRhyme: String,
-        val bestSharedInitial: String,
+        val bestSharedRhyme: List<Word>,
+        val bestSharedInitial: List<Word>,
         val initial: String,
         val final: String
     ) : PronunciationGuide()
@@ -152,13 +152,13 @@ class PageViewModel(private val levelContentRepository: LevelContentRepository, 
                     if (!rhymesOfSingle.isNullOrEmpty() && !sharedInitialsOfSingle.isNullOrEmpty() && initial != null) {
 
                         val bestSharedRhyme = if (rhymesOfSingle[0].lowercase() != standardSpellingSingle.lowercase() || rhymesOfSingle.size == 1) rhymesOfSingle[0] else rhymesOfSingle[1]
-                        val bestSharedInitial = if (sharedInitialsOfSingle[0].lowercase() != standardSpellingSingle.lowercase() || sharedInitialsOfSingle.size == 1) sharedInitialsOfSingle[0] else sharedInitialsOfSingle[1]
+                        val bestSharedInitial = if (!sharedInitialsOfSingle[0].lowercase().contains(standardSpellingSingle.lowercase()) || sharedInitialsOfSingle.size == 1) sharedInitialsOfSingle[0] else sharedInitialsOfSingle[1]
 
                         pronunciationGuides.add(
                             PronunciationGuide.Content(
                                 standardSpellingSingle,
-                                bestSharedRhyme,
-                                bestSharedInitial,
+                                useCase.tokenizeSentence(bestSharedRhyme),
+                                useCase.tokenizeSentence(bestSharedInitial),
                                 initial,
                                 final
                             )
@@ -196,7 +196,7 @@ class PageViewModel(private val levelContentRepository: LevelContentRepository, 
 
             } else {
 
-                wordInfoMap[standardSpelling] = WordInfoState.Content(useCase.tokenizeWord(standardSpelling), definitionState, pronunciationState)
+                wordInfoMap[standardSpelling] = WordInfoState.Content(useCase.tokenizeHeadword(standardSpelling), definitionState, pronunciationState)
 
             }
 

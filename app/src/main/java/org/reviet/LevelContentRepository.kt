@@ -83,7 +83,14 @@ class LevelContentRepository(val database: PairingsDatabase) {
         val definitionsDao = database.definitionsDao()
         val examplesDao = database.examplesDao()
 
-        val wordEntries = definitionsDao.getDefinitions(word)
+        val wordEntries = definitionsDao.getDefinitions(word).toMutableList()
+
+        if (word != word.lowercase()){
+
+            wordEntries += definitionsDao.getDefinitions(word.lowercase())
+
+        }
+
         val definitionsMap: MutableMap<String, MutableList<Sense>> = mutableMapOf()
 
         wordEntries.forEach {entry ->
@@ -195,8 +202,8 @@ class LevelContentRepository(val database: PairingsDatabase) {
 
         if (variations.size == 1){
 
-            val nfdLookUpWord = Normalizer.normalize(word.lowercase(), Normalizer.Form.NFD).toMutableList()
-            val nfdStandardForm =  Normalizer.normalize(variations[0].lowercase(), Normalizer.Form.NFD).toMutableList()
+            val nfdLookUpWord = Normalizer.normalize(word, Normalizer.Form.NFD).toMutableList()
+            val nfdStandardForm =  Normalizer.normalize(variations[0], Normalizer.Form.NFD).toMutableList()
 
             nfdStandardForm.sort()
             nfdLookUpWord.sort()
@@ -262,13 +269,13 @@ class LevelContentRepository(val database: PairingsDatabase) {
 
     private suspend fun getSharedInitials(standardSpellingSingles: List<String>): Map<String, List<String>>{
 
-        val singlesDao = database.singlesDao()
+        val simplestSinglesForInitialDao = database.simplestWordsForInitialDao()
 
         val sharedInitialSinglesFromSingle = mutableMapOf<String, List<String>>()
 
         standardSpellingSingles.forEach { standardSpellingSingle ->
 
-            val singlesWithSameInitial: List<String> = singlesDao.getSharedInitialSoundsFromSingle(standardSpellingSingle)
+            val singlesWithSameInitial: List<String> = simplestSinglesForInitialDao.getSharedInitialSoundWordsFromSingle(standardSpellingSingle)
 
             sharedInitialSinglesFromSingle[standardSpellingSingle] = singlesWithSameInitial
 

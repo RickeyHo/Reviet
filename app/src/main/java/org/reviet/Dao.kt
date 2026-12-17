@@ -60,13 +60,6 @@ interface SinglesDao {
 
     suspend fun getInitialOf(single: String): String?
 
-    @Query("SELECT (single) FROM singles WHERE initialIPA = (SELECT (initialIPA) FROM singles WHERE single = :single LIMIT 1)")
-    suspend fun getSharedInitialSoundsFromSingle(single: String): List<String>
-
-    @Query("SELECT (single) FROM singles WHERE initialIPA = :initialIPA")
-
-    suspend fun getSharedInitialSoundSinglesFromInitial(initialIPA: String): List<String>
-
 }
 
 @Dao
@@ -119,6 +112,19 @@ interface RecordingsDao {
 
     @Query("SELECT recording FROM recordings WHERE id = (SELECT recordingId FROM singles WHERE single = :single LIMIT 1) LIMIT 1")
     suspend fun getRecordingFromSingle(single: String): ByteArray?
+
+
+}
+
+@Dao
+interface SimplestWordsForInitialDao {
+
+    @Query("SELECT (simpleWord) FROM simplestWordsForInitial WHERE initialIPA = (SELECT (initialIPA) FROM singles WHERE single = :single LIMIT 1)")
+    suspend fun getSharedInitialSoundWordsFromSingle(single: String): List<String>
+
+    @Query("SELECT (simpleWord) FROM simplestWordsForInitial WHERE initialIPA = :initialIPA")
+
+    suspend fun getSharedInitialSoundWordsFromInitial(initialIPA: String): List<String>
 
 
 }
