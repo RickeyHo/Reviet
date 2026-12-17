@@ -9,7 +9,7 @@ class TokenizationUseCase(private val levelContentRepository: LevelContentReposi
     val vietWords: Set<String> = runBlocking { levelContentRepository.getAllWords() }
 
 
-    suspend fun tokenizeViet(sentenceSingles: List<String>): List<String>{
+    private fun tokenizeViet(sentenceSingles: List<String>, dontMerge: Set<String> = setOf()): List<String>{
 
         var tokenized: List<String>? = null
 
@@ -17,7 +17,7 @@ class TokenizationUseCase(private val levelContentRepository: LevelContentReposi
 
             val mergedWord: String = sentenceSingles.subList(0, i + 1).joinToString(separator = " ")
 
-            if (i == 0 || mergedWord in vietWords || mergedWord.lowercase() in vietWords) {
+            if (i == 0 || ((mergedWord in vietWords || mergedWord.lowercase() in vietWords) && mergedWord !in dontMerge)) {
 
                 val possible: List<String> = listOf(mergedWord) + tokenizeViet(
                     sentenceSingles.subList(
@@ -41,7 +41,7 @@ class TokenizationUseCase(private val levelContentRepository: LevelContentReposi
 
     }
 
-    suspend fun getWordListFromSentence(sentence: String): List<Word>{
+    suspend fun tokenizeSentence(sentence: String): List<Word>{
 
         val parts = regex.findAll(sentence).map { it.value }.toList()
 
@@ -67,6 +67,16 @@ class TokenizationUseCase(private val levelContentRepository: LevelContentReposi
 
     }
 
+    suspend fun tokenizeWord(word: String): List<Word> {
+
+        return tokenizeViet(word.split(" "), setOf(word)).map { word -> Word(
+            isClickable = if (word in vietWords || word.lowercase() in vietWords) true else false,
+            originalSpelling = word,
+            standardSpelling = levelContentRepository.getStandardSpelling(word)
+        )
+        }
+
+    }
 
 
 

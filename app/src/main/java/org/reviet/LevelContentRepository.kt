@@ -10,15 +10,12 @@ import kotlinx.coroutines.flow.update
 import java.text.Normalizer
 import kotlin.collections.mutableMapOf
 
-typealias SharedRhymeDefPair = Pair<String, String?>
-typealias SharedInitialDefPair = Pair<String,String?>
-
 data class VietEngExample(
 
     val vn_example: List<Word>,
-    val en_trans: String?,
+    val en_trans: String?
 
-    )
+)
 
 class Sense(
 
@@ -59,26 +56,9 @@ class LevelContentRepository(val database: PairingsDatabase) {
 
     private val _wordInfo: MutableStateFlow<WordInfo?> = MutableStateFlow(null)
     val wordInfo: StateFlow<WordInfo?> = _wordInfo
-
-    private val _definition: MutableStateFlow<Map<String, DictionaryEntry>?> = MutableStateFlow(null)
-    val definition: StateFlow<Map<String, DictionaryEntry>?> = _definition
-
-    private val _rhymes: MutableStateFlow<Map<String, List<SharedRhymeDefPair>?>?> = MutableStateFlow(null)
-    val rhymes: StateFlow<Map<String, List<SharedRhymeDefPair>?>?> = _rhymes
-
-    private val _initials: MutableStateFlow<Map<String, List<SharedInitialDefPair>?>?> = MutableStateFlow(null)
-
-    val initials: StateFlow<Map<String, List<SharedInitialDefPair>?>?> = _initials
-
-
     private val _rhymesMap: MutableMap<String, List<String>> = mutableMapOf()
     private val _initialsMap: MutableMap<String, List<String>> = mutableMapOf()
     private val _definitionsMap: MutableMap<String, DictionaryEntry> = mutableMapOf()
-
-
-
-
-
 
 
     suspend fun getAllWords(): Set<String> {
@@ -113,7 +93,6 @@ class LevelContentRepository(val database: PairingsDatabase) {
 
             val examples = rawExamples.map { rawExample ->
 
-                Log.d("RAW EXAMPLE", rawExample.vn_example)
 
                 val vnExample = _objectMapper.readValue(rawExample.vn_example, object: TypeReference<List<Word>>(){})
 
@@ -148,34 +127,32 @@ class LevelContentRepository(val database: PairingsDatabase) {
 
 
 
-    suspend fun getCommonCompound(single: String): String? {
+    suspend fun updateWordInfo(standardSpellingWord: String){
 
-        val compoundsDao = database.compoundsDao()
+        if (standardSpellingWord !in _definitionsMap) {
 
-        return compoundsDao.getCompoundOfSingle(single)
+            _definitionsMap[standardSpellingWord] = getDefinition(standardSpellingWord)
 
+        }
 
-    }
+        val originalSingles = standardSpellingWord.split("[\\s|\\-]".toRegex())
+        val standardSpellingSingles = originalSingles.map { single -> getStandardSpelling(single)}
 
+        getSharedRhymes(standardSpellingSingles).forEach { (single, sharedRhymeSingles) ->
 
-    suspend fun updateWordInfo(word: String){
-
-
-        _definitionsMap[word] = getDefinition(word)
-
-
-
-        getSharedRhymes(word).forEach { (single, sharedRhymeSingle) ->
-
-            _rhymesMap[single] = sharedRhymeSingle
+           if (single.lowercase() !in _rhymesMap) {
+               _rhymesMap[single.lowercase()] = sharedRhymeSingles  //keying for rhymes map is case-insensitive
+           }
 
         }
 
 
-        getSharedInitials(word).forEach { (single, sharedInitialSingle) ->
+        getSharedInitials(standardSpellingSingles).forEach { (single, sharedInitialSingles) ->
 
-            _initialsMap[single] = sharedInitialSingle
+            if (single.lowercase() !in _initialsMap) {
+                _initialsMap[single.lowercase()] = sharedInitialSingles //keying for initials map is case-insensitive
 
+            }
         }
 
 
@@ -224,7 +201,7 @@ class LevelContentRepository(val database: PairingsDatabase) {
             nfdStandardForm.sort()
             nfdLookUpWord.sort()
 
-            if (nfdStandardForm == nfdLookUpWord){ //automatically redirects if only one variation and it is a trivial difference like tone placement or i instead of y
+            if (nfdStandardForm == nfdLookUpWord){ //automatically redirects if only one variation and it is a trivial difference like tone placement
 
                 return variations[0]
 
@@ -257,10 +234,7 @@ class LevelContentRepository(val database: PairingsDatabase) {
     }
 
 
-    private suspend fun getSharedRhymes(word: String): Map<String, List<String>> {
-
-        val originalSingles = word.split("[\\s|\\-]".toRegex())
-        val standardSpellingSingles = originalSingles.map { single -> getStandardSpelling(single)}
+    private suspend fun getSharedRhymes(standardSpellingSingles: List<String>): Map<String, List<String>> {
 
         val singlesDao = database.singlesDao()
         val sharedRhymeSinglesFromSingle = mutableMapOf<String, List<String>>()
@@ -286,13 +260,9 @@ class LevelContentRepository(val database: PairingsDatabase) {
 
     }
 
-    private suspend fun getSharedInitials(word: String): Map<String, List<String>>{
-
-        val originalSingles = word.split("[\\s|\\-]".toRegex())
-        val standardSpellingSingles = originalSingles.map { single -> getStandardSpelling(single)}
+    private suspend fun getSharedInitials(standardSpellingSingles: List<String>): Map<String, List<String>>{
 
         val singlesDao = database.singlesDao()
-
 
         val sharedInitialSinglesFromSingle = mutableMapOf<String, List<String>>()
 

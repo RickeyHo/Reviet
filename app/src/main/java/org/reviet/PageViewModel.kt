@@ -20,17 +20,10 @@ import kotlinx.coroutines.launch
 import java.io.File
 import kotlin.collections.mutableMapOf
 
-enum class Result {
-
-    CORRECT,
-    WRONG,
-    UNANSWERED
-}
-
 
 sealed class WordInfoState{
 
-    data class Content(val word: String, val definitionsState: DefinitionState,
+    data class Content(val word: List<Word>, val definitionsState: DefinitionState,
                   val pronunciationState: PronunciationState): WordInfoState()
 
     object Loading: WordInfoState()
@@ -72,15 +65,6 @@ sealed class PronunciationState {
 
 
 
-sealed class RhymesExploreState {
-
-
-    object Loading: RhymesExploreState()
-    object DoesNotExist: RhymesExploreState()
-    data class Rhymes(val allRhymePairsOfSingle: List<SharedRhymeDefPair>): RhymesExploreState()
-
-}
-
 
 
 sealed class SentenceState {
@@ -89,31 +73,6 @@ sealed class SentenceState {
     data class Content(val sentences: List<Word>): SentenceState()
 
 }
-
-
-
-open class QuestionState(
-    val question: String = "",
-    val result: Result = Result.UNANSWERED
-)
-
-
-
-open class MCQState(
-    question: String,
-    result: Result,
-    val choices: List<String> = listOf()): QuestionState(question = question, result = result)
-
-class ExampleSentenceMCQState(
-    question: String,
-    choices: List<String>,
-    result: Result,
-    val sentence: List<String>
-): MCQState(question = question, choices = choices, result = result)
-
-
-
-
 
 
 
@@ -153,31 +112,6 @@ class PageViewModel(private val levelContentRepository: LevelContentRepository, 
     private val _sentenceStateFlow: MutableStateFlow<SentenceState> = MutableStateFlow(SentenceState.Loading)
     val sentenceStateFlow: StateFlow<SentenceState> = _sentenceStateFlow
 
-    val rhymesStateFlow: StateFlow<Map<String, RhymesExploreState>> = levelContentRepository.rhymes.map { rhymesMap->
-
-
-        val rhymesExploreStateMap = mutableMapOf<String, RhymesExploreState>()
-
-
-        rhymesMap?.forEach { (single, sortedRhymes) ->
-
-            val rhymesExploreState: RhymesExploreState = if (!sortedRhymes.isNullOrEmpty()) RhymesExploreState.Rhymes(sortedRhymes) else RhymesExploreState.DoesNotExist
-
-            rhymesExploreStateMap[single] = rhymesExploreState
-
-        }
-
-
-        return@map rhymesExploreStateMap
-
-
-    }.stateIn(
-        scope = viewModelScope,
-        started = SharingStarted.WhileSubscribed(),
-        initialValue = mutableMapOf()
-
-    )
-
 
     val wordInfoStateFlow: StateFlow<Map<String, WordInfoState>> = levelContentRepository.wordInfo.map { wordInfo ->
 
@@ -204,8 +138,8 @@ class PageViewModel(private val levelContentRepository: LevelContentRepository, 
 
                 standardSpellingSingles.forEach { standardSpellingSingle ->
 
-                    val rhymesOfSingle = rhymesMap[standardSpellingSingle] ?: rhymesMap[standardSpellingSingle.lowercase()]
-                    val sharedInitialsOfSingle = sharedInitialsMap[standardSpellingSingle] ?: sharedInitialsMap[standardSpellingSingle.lowercase()]
+                    val rhymesOfSingle = rhymesMap[standardSpellingSingle.lowercase()]
+                    val sharedInitialsOfSingle = sharedInitialsMap[standardSpellingSingle.lowercase()]
                     val initial = levelContentRepository.getInitialOf(standardSpellingSingle) ?: levelContentRepository.getInitialOf(standardSpellingSingle.lowercase())
                     val final = standardSpellingSingle.lowercase().replace("^${initial?.lowercase()}".toRegex(), "")
 
@@ -262,7 +196,7 @@ class PageViewModel(private val levelContentRepository: LevelContentRepository, 
 
             } else {
 
-                wordInfoMap[standardSpelling] = WordInfoState.Content(standardSpelling, definitionState, pronunciationState)
+                wordInfoMap[standardSpelling] = WordInfoState.Content(useCase.tokenizeWord(standardSpelling), definitionState, pronunciationState)
 
             }
 
@@ -292,22 +226,22 @@ class PageViewModel(private val levelContentRepository: LevelContentRepository, 
 
 
         viewModelScope.launch {
+
             _sentenceStateFlow.update {
 
-
-                return@update SentenceState.Content(useCase.getWordListFromSentence(sentence))
+                return@update SentenceState.Content(useCase.tokenizeSentence(sentence))
 
             }
         }
 
     }
 
-    fun onWordSelect(word: String){
+    fun onWordSelect(standardSpellingWord: String){
 
 
         viewModelScope.launch {
 
-            levelContentRepository.updateWordInfo(word)
+            levelContentRepository.updateWordInfo(standardSpellingWord)
 
         }
 
@@ -387,22 +321,6 @@ class PageViewModel(private val levelContentRepository: LevelContentRepository, 
 
 
     }
-
-
-    fun onExploreSingle(singleInd: Int, word: String){
-
-        viewModelScope.launch {
-
-
-
-
-
-        }
-
-
-    }
-
-
 
 
 }

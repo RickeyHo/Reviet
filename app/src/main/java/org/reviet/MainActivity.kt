@@ -4,11 +4,9 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.animation.core.animateIntOffsetAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,15 +17,12 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledIconButton
@@ -49,8 +44,6 @@ import androidx.compose.material3.TextField
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.rememberSliderState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -69,7 +62,6 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import org.reviet.ui.theme.RevietTheme
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.TextUnit
 import androidx.lifecycle.viewmodel.MutableCreationExtras
 import androidx.navigation.compose.NavHost
@@ -77,10 +69,8 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navigation
 import androidx.navigation.toRoute
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.StateFlow
 import kotlin.apply
-import kotlin.time.Duration.Companion.milliseconds
 
 class MainActivity : ComponentActivity() {
 
@@ -168,40 +158,6 @@ class MainActivity : ComponentActivity() {
                     navigation<ReadingPath>(startDestination = QuestionPath) {
 
 
-                        composable<WordExplorePath> {
-
-                            val collectedState by viewModel.rhymesStateFlow.collectAsStateWithLifecycle()
-                            val inputWord = it.toRoute<WordExplorePath>().word
-                            val singleInd = it.toRoute<WordExplorePath>().singleInd
-
-                            val rhymesExploreState =
-                                collectedState[inputWord.split("[\\s|-]".toRegex())[singleInd]]
-                                    ?: RhymesExploreState.Loading
-
-                            Scaffold { innerPadding ->
-
-                                ExplorePotentialKnownWords(
-                                    modifier = Modifier.padding(innerPadding),
-                                    rhymesExploreState = rhymesExploreState,
-                                    onClickWord = { word ->
-
-                                        viewModel.onWordSelect(word)
-                                        navController.navigate(WordInfoPath(word))
-
-                                    },
-                                    onPressBack = {
-
-                                        navController.popBackStack()
-
-                                    })
-
-                            }
-
-                        }
-
-
-
-
                         composable<WordInfoPath> {
 
                             val collectedState by viewModel.wordInfoStateFlow.collectAsStateWithLifecycle()
@@ -267,17 +223,6 @@ class MainActivity : ComponentActivity() {
 
                                             WordInfoCard(
                                                 wordInfoContentState = wordInfoState,
-                                                onClickExploreWords = { singleInd ->
-
-                                                    viewModel.onExploreSingle(singleInd, word)
-                                                    navController.navigate(
-                                                        WordExplorePath(
-                                                            word,
-                                                            singleInd
-                                                        )
-                                                    )
-
-                                                },
                                                 onClickWord = { standardSpelling ->
 
                                                     navController.navigate(
@@ -502,7 +447,7 @@ fun QuestionScreen(sentenceStateFlow: StateFlow<SentenceState>, onClickWord: (St
                             ClickableSentence(
                                 sentence = (sentenceState as SentenceState.Content).sentences,
                                 onClickWord = onClickWord,
-                                fontSize = 20.sp * sliderState.value
+                                fontSize = 20.sp * sliderState.value,
                             )
                         }
 
@@ -568,76 +513,7 @@ fun QuestionScreen(sentenceStateFlow: StateFlow<SentenceState>, onClickWord: (St
 }
 
 @Composable
-
-fun ResultMessage(questionState: QuestionState, onClickNext: () -> Unit){
-
-
-    Column {
-
-        Spacer(modifier = Modifier.weight(2f))
-
-        Column(modifier = Modifier.weight(1f)) {
-
-
-            if (questionState.result == Result.CORRECT) {
-
-                Surface(modifier = Modifier.fillMaxSize(), color = Color.Green) {
-
-                    Column(modifier = Modifier
-                        .padding(30.dp)
-                        .fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-
-                        Text("That's correct!", fontSize = 25.sp, color = Color.Black, modifier = Modifier.weight(3f))
-
-                        Spacer(modifier = Modifier.weight(3f))
-
-                        Button(
-                            onClick = { onClickNext() },
-                            modifier = Modifier
-                                .weight(3f)
-                                .fillMaxWidth(),
-                            colors = ButtonDefaults.buttonColors(Color.White)) {
-
-                            Text("Continue", color = Color.Black)
-
-                        }
-
-
-
-                    }
-
-
-                }
-
-
-            } else if (questionState.result == Result.WRONG) {
-
-                Surface(modifier = Modifier.fillMaxSize(), color = Color.Red) {
-
-                    Column(modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(30.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-
-                        Text("That's wrong!", fontSize = 25.sp, color = Color.White)
-
-                    }
-
-                }
-            }
-
-
-
-        }
-
-
-    }
-
-
-}
-
-
-@Composable
-fun ClickableWord(modifier : Modifier = Modifier, actualWord: String, displayedWord: String = actualWord, onClickWord: (String) -> Unit, fontSize: TextUnit){
+fun ClickableWord(modifier : Modifier = Modifier, actualWord: String, displayedWord: String = actualWord, onClickWord: (String) -> Unit, fontSize: TextUnit, fontWeight: FontWeight = FontWeight.Normal){
 
 
     Card(modifier = modifier.clickable {
@@ -652,6 +528,7 @@ fun ClickableWord(modifier : Modifier = Modifier, actualWord: String, displayedW
             text = displayedWord,
             modifier = Modifier.padding(3.dp),
             fontSize = fontSize,
+            fontWeight = fontWeight
         )
     }
 
@@ -659,7 +536,7 @@ fun ClickableWord(modifier : Modifier = Modifier, actualWord: String, displayedW
 }
 
 @Composable
-fun ClickableSentence(sentence: List<Word>, onClickWord: (String) -> Unit, fontSize: TextUnit){
+fun ClickableSentence(sentence: List<Word>, onClickWord: (String) -> Unit, fontSize: TextUnit, fontWeight: FontWeight = FontWeight.Normal){
 
     FlowRow(
         itemVerticalAlignment = Alignment.CenterVertically
@@ -675,6 +552,7 @@ fun ClickableSentence(sentence: List<Word>, onClickWord: (String) -> Unit, fontS
                     displayedWord = word.originalSpelling,
                     actualWord = word.standardSpelling,
                     fontSize = fontSize,
+                    fontWeight = fontWeight,
                     onClickWord = onClickWord,
                     modifier = Modifier.padding(3.dp)
 
@@ -700,7 +578,7 @@ fun ClickableSentence(sentence: List<Word>, onClickWord: (String) -> Unit, fontS
 
 
 @Composable
-fun WordInfoCard(wordInfoContentState: WordInfoState.Content, onClickExploreWords: (Int) -> Unit, onClickWord: (String) -> Unit, onPlayWord: (String) -> Unit, onPlaySentence: (List<Word>) -> Unit){
+fun WordInfoCard(wordInfoContentState: WordInfoState.Content, onClickWord: (String) -> Unit, onPlayWord: (String) -> Unit, onPlaySentence: (List<Word>) -> Unit){
 
     val definitionsState = wordInfoContentState.definitionsState
     val pronunciationState = wordInfoContentState.pronunciationState
@@ -726,7 +604,7 @@ fun WordInfoCard(wordInfoContentState: WordInfoState.Content, onClickExploreWord
 
                             onClick = {
 
-                                onPlayWord(wordInfoContentState.word)
+                                onPlaySentence(wordInfoContentState.word)
 
                             },
                             modifier = Modifier.padding(10.dp)
@@ -741,13 +619,12 @@ fun WordInfoCard(wordInfoContentState: WordInfoState.Content, onClickExploreWord
 
                         }
 
-                        Text(
+                        ClickableSentence(
                             wordInfoContentState.word,
                             fontSize = 30.sp,
-                            fontWeight = FontWeight.Bold,
-                            modifier = Modifier.padding(10.dp)
+                            onClickWord = onClickWord,
+                            fontWeight = FontWeight.SemiBold,
                         )
-
 
 
                     }
@@ -1159,131 +1036,3 @@ fun WordInfoCard(wordInfoContentState: WordInfoState.Content, onClickExploreWord
 
 
 
-
-
-@Composable
-fun WordSlide(word: String, compound: String?, slidState: MutableState<Boolean>, onClickWord: (String) -> Unit){
-
-    val slid by slidState
-
-    val offset by animateIntOffsetAsState(
-
-        targetValue = if (slid) {
-
-            IntOffset(80, 0)
-
-        } else {
-
-            IntOffset.Zero
-
-        }
-
-    )
-    Row (verticalAlignment = Alignment.CenterVertically) {
-
-        Button(
-
-            modifier = Modifier
-                .width(125.dp)
-                .offset { offset },
-            onClick = {
-
-                onClickWord(word)
-
-            }
-        ) {
-
-            Text(word, fontSize = 20.sp)
-
-        }
-        Spacer(Modifier.width(30.dp))
-
-        if(compound != null){
-
-            Text("as in $compound")
-
-
-        }
-
-
-
-    }
-
-
-
-}
-
-
-@Composable
-fun ExplorePotentialKnownWords(modifier: Modifier, rhymesExploreState: RhymesExploreState, onPressBack: () -> Unit, onClickWord: (String) -> Unit){
-
-    val selectedStates = remember(rhymesExploreState) { mutableListOf<MutableState<Boolean>>() }
-    val scrollState = rememberScrollState()
-    val isDragged by scrollState.interactionSource.collectIsDraggedAsState()
-
-
-    if (rhymesExploreState is RhymesExploreState.Rhymes) {
-
-        val words = (rhymesExploreState as RhymesExploreState.Rhymes).allRhymePairsOfSingle
-
-        if (selectedStates.isEmpty()) {
-
-            words.forEach {
-
-                selectedStates.add(remember { mutableStateOf(false) })
-
-            }
-
-        }
-
-
-        Column(modifier = modifier.verticalScroll(scrollState)) {
-
-            words.forEachIndexed { i, word ->
-
-                WordSlide(
-                    word = word.first,
-                    compound = word.second,
-                    slidState = selectedStates[i],
-                    onClickWord = {
-
-                        onClickWord(word.first)
-
-                    })
-
-            }
-
-            TextButton(onPressBack) {
-
-                Text("Back")
-
-            }
-
-        }
-    } else {
-
-        Text("No rhymes to explore")
-
-    }
-
-
-    LaunchedEffect(rhymesExploreState) {
-
-        selectedStates.forEachIndexed { i, state ->
-
-            selectedStates[i].value = !state.value
-            delay(1000.milliseconds)
-            selectedStates[i].value = !state.value
-
-            if (!isDragged){
-
-                scrollState.animateScrollTo(((i.toDouble() / selectedStates.size.toDouble()) * scrollState.maxValue).toInt())
-
-            }
-
-        }
-
-
-    }
-
-}
