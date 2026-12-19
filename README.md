@@ -1,4 +1,4 @@
-# Reviet
+# Reviet - An app for heritage Vietnamese speakers
 
 <p align="center">
   <img width="128" height="128" alt="revieticon" src="https://github.com/user-attachments/assets/968ab7d7-6ebb-4e54-892b-7382fc89c380" />
